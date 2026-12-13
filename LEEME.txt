@@ -1,0 +1,44 @@
+PORTAFOLIO DE SEBASTIÁN MÉNDEZ MONTEALEGRE
+===========================================
+
+CONTENIDO
+- index.html: página, estilos y contenido del resumen inferior (experiencia, formación, habilidades, contacto).
+- world.js: mundo 3D interactivo con recorrido guiado y conducción opcional.
+- assets/: logos usados por las estaciones.
+- _preview/: imágenes de referencia incluidas en el proyecto.
+
+ABRIR LOCALMENTE
+1. Abre PowerShell.
+2. Ejecuta:
+
+   cd "C:\Users\sebas\Documents\Codex\Portafolio_Sebastian_Mendez"
+   py -m http.server 8000 --bind 127.0.0.1
+
+3. Deja PowerShell abierto y visita:
+   http://localhost:8000/
+
+La escena 3D carga Three.js desde jsDelivr, así que requiere conexión a internet y WebGL habilitado.
+
+CÓMO SE USA
+- "Recorrido automático": el carro va solo por las 18 paradas y espera en cada una el tiempo de lectura
+  (Sobre mí → Colombo → Pharmaderm → Netplatino → SICEX → Compensar → SENA → Inglés →
+   8 certificaciones → Habilidades → Contacto).
+  La ficha muestra una barra de progreso y un botón Pausar / Continuar.
+  Durante el recorrido automático suena música medieval suave (botón 🔊/🔇 en la barra inferior para silenciarla).
+  La música se genera en music.js. Para usar una pista propia, copia el MP3 en assets/ y en world.js cambia
+  `createMusic()` por `createMusic({ file: './assets/musica.mp3' })`.
+- "Ir a mi ritmo": el mismo recorrido, pero avanza solo cuando el visitante pulsa Siguiente.
+- Barra "Ir a": salta directo a una zona.
+- Opcional: conducir con las flechas o W/A/S/D (o los botones en pantalla en escritorio).
+- Dos puertas medievales (se abren al acercarse el carro) conectan la zona de Experiencia con la de Estudios
+  y con el Salón de Honor de Certificaciones.
+
+EDITAR
+- Textos del mundo 3D (zona Experiencia): en world.js busca `const stations = [`.
+- Texto de los estandartes de cada parada: en world.js busca `const signBoards = {` (los de Estudios están en `Object.assign(signBoards`).
+- Textos del mundo 3D (zona Estudios): en world.js busca `const studyStops = [`.
+- Certificaciones (textos e imágenes): en world.js busca `const certificates = [`; imágenes en assets/certs/.
+  La imagen de la Javeriana tiene la cédula tapada; no publiques los PDF originales.
+- Orden del recorrido: en world.js busca `const tour = [`.
+- Resumen inferior de la página: en index.html busca `const portfolioData = {`.
+- Las imágenes de los logos están en assets/.

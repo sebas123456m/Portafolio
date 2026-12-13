@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1011">
+<title>Sebastián Méndez — Analista de Datos y BI</title>
+<meta name="description" content="Portafolio de Sebastián Méndez Montealegre, Analista de Datos y BI en Bogotá.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1011'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%23b5ff69' text-anchor='middle'%3ESM%3C/text%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{--bg:#0b1011;--panel:#11191a;--line:#263334;--text:#eff4ed;--muted:#9aa9a3;--green:#b5ff69;--cyan:#73e1d1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:hidden}
+button,a{font:inherit;color:inherit}button{cursor:pointer}
+.mono{font:12px 'DM Mono',monospace;letter-spacing:.06em;color:var(--muted)}
+.eyebrow{margin:0;color:var(--green);font:12px 'DM Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border:1px solid #5b6f69;border-radius:10px;background:#111b1ee8;text-decoration:none;font-weight:700;font-size:14px;line-height:1.2;transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--green)}
+.btn.primary{background:var(--green);color:#11190f;border-color:var(--green)}
+.btn.primary:hover{background:#c8ff8c}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,.destinations button:focus-visible,.drive-controls button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+
+/* Header */
+.top{position:fixed;z-index:10;top:0;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 5vw;background:linear-gradient(#0b1011f2,#0b101100)}
+.brand{font-weight:800;letter-spacing:-.03em;text-decoration:none}
+.top nav{display:flex;gap:26px}
+.top nav a{text-decoration:none;color:#c3cfc9;font-size:14px}
+.top nav a:hover{color:var(--green)}
+.top .btn{padding:9px 14px;font-size:13px}
+
+/* Hero + mundo 3D */
+.hero{position:relative;height:100svh;min-height:620px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 62% 60%,#16303a,#0b1011 74%)}
+#world-canvas{position:absolute;inset:0;z-index:0}
+#world-canvas canvas{display:block;width:100%;height:100%;outline:none}
+.world-vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#0b1011f0 0%,#0b1011b0 30%,#0b101100 52%),linear-gradient(0deg,#0b1011d0 0%,#0b101100 26%)}
+.hero-copy,.world-panel{position:absolute;z-index:3;left:5vw;top:50%;width:min(460px,40vw);transform:translateY(-50%);transition:opacity .35s ease,transform .35s ease,visibility .35s}
+.hero-copy h1{margin:12px 0 4px;font-size:clamp(44px,5.6vw,80px);line-height:1;letter-spacing:-.055em}
+.hero-role{margin:0 0 14px;color:var(--green);font-size:clamp(18px,1.9vw,24px);font-weight:800;letter-spacing:-.02em}
+.hero-summary{margin:0;color:#dde7e2;font-size:16px;line-height:1.65;text-shadow:0 2px 14px #000}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.hero-note{margin:14px 0 0;color:var(--muted);font-size:13px}.hero-note a{color:var(--green)}
+.hero.is-exploring .hero-copy{opacity:0;visibility:hidden;transform:translateY(calc(-50% - 12px))}
+
+.world-panel{padding:24px 26px;border:1px solid #64807a70;border-radius:16px;background:linear-gradient(145deg,#132126f2,#0e171bf2);box-shadow:0 24px 80px #0008;backdrop-filter:blur(12px);opacity:0;visibility:hidden;transform:translateY(calc(-50% + 12px))}
+.world-panel.is-open{opacity:1;visibility:visible;transform:translateY(-50%)}
+.panel-top{display:flex;justify-content:space-between;gap:12px}
+.panel-top #world-kicker{color:var(--green)}
+.world-panel h2{margin:10px 0 8px;font-size:24px;line-height:1.2;letter-spacing:-.03em}
+.world-panel p{margin:0;color:#c5d1cb;font-size:15px;line-height:1.65}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.chips span{padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:#0e1617;color:#c9d5cf;font-size:12px}
+.panel-contact{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.panel-contact[hidden]{display:none}
+.cert-link{margin-top:16px}
+.cert-link[hidden]{display:none}
+.panel-nav{display:flex;justify-content:space-between;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.panel-nav .btn[hidden]{display:none}
+.auto-bar{display:flex;align-items:center;gap:12px;margin-top:20px}
+.auto-bar:not(.is-running) .auto-track{visibility:hidden}
+.auto-track{flex:1;height:4px;border-radius:4px;background:#263334;overflow:hidden}
+.auto-track span{display:block;height:100%;background:var(--green);transform:scaleX(0);transform-origin:left}
+.auto-toggle{border:1px solid #5b6f69;border-radius:999px;background:none;padding:6px 12px;color:#dfe9e4;font-size:12px;font-weight:700;white-space:nowrap}
+.auto-toggle:hover{border-color:var(--green)}
+
+.drive-status{position:absolute;z-index:3;top:84px;left:58%;transform:translateX(-50%);padding:8px 16px;border:1px solid #78938c55;border-radius:999px;background:#111b1ee0;color:#dfe9e4;font-size:13px;white-space:nowrap;backdrop-filter:blur(8px)}
+.drive-status[hidden]{display:none}
+
+.destinations{position:absolute;z-index:4;left:5vw;bottom:4.5vh;display:flex;align-items:center;gap:6px;padding:6px;border:1px solid #78938c45;border-radius:999px;background:#111b1ed9;backdrop-filter:blur(10px)}
+.destinations .mono{padding:0 8px 0 10px}
+.destinations button{border:1px solid transparent;border-radius:999px;background:none;padding:8px 14px;color:#d3ded8;font-size:13px;font-weight:600;transition:.2s}
+.destinations button:hover{color:var(--green)}
+.destinations .sound-toggle{padding:8px 10px;font-size:15px;line-height:1}
+.destinations .auto-chip{border-color:#5b6f69;color:var(--green)}
+.destinations .auto-chip[aria-pressed="true"]{background:var(--green);color:#11190f}
+.destinations button[aria-pressed="true"]{background:#1f2f29;border-color:var(--green);color:var(--green)}
+
+.drive-controls{position:absolute;z-index:4;right:5vw;bottom:4.5vh;display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,40px);gap:5px}
+.drive-controls button{border:1px solid #78938c70;border-radius:10px;background:#111b1edc;color:var(--green);font-size:15px;touch-action:none;user-select:none}
+.drive-controls [data-drive="forward"]{grid-column:2;grid-row:1}.drive-controls [data-drive="left"]{grid-column:1;grid-row:2}.drive-controls [data-drive="back"]{grid-column:2;grid-row:2}.drive-controls [data-drive="right"]{grid-column:3;grid-row:2}
+.drive-label{position:absolute;z-index:4;right:5vw;bottom:calc(4.5vh + 92px);width:130px;text-align:center;font-size:11px}
+.world-loader{position:absolute;z-index:2;left:62%;top:55%;transform:translate(-50%,-50%);color:#9cb3ab;font:12px 'DM Mono',monospace;letter-spacing:.08em}
+.world-loader[hidden]{display:none}
+
+/* Secciones */
+.section{padding:100px 8vw 20px;max-width:1240px;margin:auto}
+.section-head{margin-bottom:32px}
+.section h2{margin:8px 0 0;font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spacing:-.045em}
+.timeline{display:grid;gap:14px}
+.job{display:grid;grid-template-columns:240px 1fr;gap:28px;padding:26px 28px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.job-meta strong{display:block;font-size:18px}
+.job-meta span{display:block;margin-top:4px;color:var(--muted);font-size:14px}
+.job h3{margin:0 0 10px;font-size:19px;letter-spacing:-.02em}
+.job ul{margin:0;padding-left:18px;color:#c5d1cb;font-size:15px}
+.job li+li{margin-top:5px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cards.four{grid-template-columns:repeat(4,1fr)}
+.card{padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.card .mono{color:var(--green)}
+.card h3{margin:10px 0 6px;font-size:18px;line-height:1.3;letter-spacing:-.02em}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.card-cert{display:inline-block;margin-top:12px;color:var(--green);font-size:13px;font-weight:700;text-decoration:none}
+.card-cert:hover{text-decoration:underline}
+.also{margin:18px 0 0;color:var(--muted);font-size:14px}
+.contact{margin-top:100px;padding:90px 8vw;text-align:center;border-top:1px solid var(--line);background:radial-gradient(ellipse at 50% 100%,#183027,transparent 65%)}
+.contact h2{margin:12px auto;max-width:720px;font-size:clamp(32px,5vw,56px);line-height:1.1;letter-spacing:-.05em}
+.contact p{max-width:620px;margin:0 auto 28px;color:#c0ccc6}
+.contact .actions{justify-content:center}
+.footer{display:flex;justify-content:space-between;gap:12px;padding:22px 8vw;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+
+@media(max-width:1000px){.top nav{display:none}.cards.four{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+ .hero{min-height:640px}
+ .world-vignette{background:linear-gradient(180deg,#0b1011f2 0%,#0b1011b0 40%,#0b101100 62%),linear-gradient(0deg,#0b1011e0 0%,#0b101100 30%)}
+ .hero-copy{top:88px;transform:none;width:90vw}
+ .hero.is-exploring .hero-copy{transform:translateY(-12px)}
+ .hero-copy h1{font-size:clamp(40px,11vw,56px)}
+ .hero-summary{font-size:15px}
+ .hero-note{display:none}
+ .world-panel{top:auto;bottom:84px;left:4vw;width:92vw;padding:18px;transform:translateY(12px)}
+ .world-panel.is-open{transform:none}
+ .world-panel h2{font-size:20px}
+ .world-panel p{font-size:14px}
+ .panel-nav{margin-top:14px;padding-top:12px}
+ .drive-status{top:76px;left:50%;font-size:12px;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+ .destinations{left:4vw;right:4vw;bottom:20px;overflow-x:auto;scrollbar-width:none}
+ .destinations .mono{display:none}
+ .destinations button{flex:none;padding:8px 12px}
+ .drive-controls,.drive-label{display:none}
+ .world-loader{left:50%;top:65%}
+ .section{padding:72px 6vw 10px}
+ .job{grid-template-columns:1fr;gap:10px;padding:20px}
+ .cards,.cards.four{grid-template-columns:1fr}
+ .contact{margin-top:72px;padding:72px 6vw}
+ .footer{flex-direction:column;padding:20px 6vw}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-copy,.world-panel{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#inicio">Sebastián Méndez</a>
+  <nav><a href="#experiencia">Experiencia</a><a href="#formacion">Formación</a><a href="#certificaciones">Certificaciones</a><a href="#habilidades">Habilidades</a><a href="#contacto">Contacto</a></nav>
+  <a class="btn" href="assets/Sebastian_Mendez_Montealegre_CV.pdf" download>Descargar CV ↓</a>
+</header>
+
+<main>
+<section class="hero" id="inicio">
+  <div id="world-canvas" role="img" aria-label="Mundo 3D interactivo con la experiencia, los estudios y las habilidades de Sebastián Méndez"></div>
+  <div class="world-vignette" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <p class="eyebrow">Bogotá, Colombia</p>
+    <h1>Sebastián Méndez</h1>
+    <p class="hero-role">Analista de Datos y BI</p>
+    <p class="hero-summary">Convierto datos de distintas fuentes en reportes y tableros claros para que los equipos tomen mejores decisiones. Más de 3 años de experiencia; hoy en el Centro Colombo Americano.</p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="auto-tour">▶ Recorrido automático</button>
+      <button type="button" class="btn" id="start-tour">Ir a mi ritmo</button>
+      <a class="btn" href="assets/Sebastian_Mendez_Montealegre_CV.pdf" download>Descargar CV</a>
+    </div>
+    <p class="hero-note">El recorrido automático (con música medieval) te muestra mi perfil, experiencia, estudios y certificaciones en unos 4 minutos. ¿Sin tiempo? <a href="#experiencia">Ve el resumen</a> o conduce tú con las flechas.</p>
+  </div>
+
+  <aside class="world-panel" aria-live="polite">
+    <div class="panel-top"><span class="mono" id="world-kicker"></span><span class="mono" id="world-count"></span></div>
+    <h2 id="world-title"></h2>
+    <p id="world-description"></p>
+    <div class="chips" id="world-tags"></div>
+    <a class="btn cert-link" id="world-link" target="_blank" rel="noopener noreferrer" hidden>Ver certificado ↗</a>
+    <div class="panel-contact" id="world-actions" hidden>
+      <a class="btn primary contact-email" href="mailto:sebastianmendezmontealegre@gmail.com">Enviar correo</a>
+      <a class="btn contact-linkedin" href="https://www.linkedin.com/in/sebastian-mendezmontealegre" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+      <a class="btn" href="assets/Sebastian_Mendez_Montealegre_CV.pdf" download>CV ↓</a>
+    </div>
+    <div class="auto-bar" id="auto-bar">
+      <div class="auto-track"><span id="auto-progress"></span></div>
+      <button type="button" class="auto-toggle" id="auto-toggle">⏸ Pausar</button>
+    </div>
+    <div class="panel-nav">
+      <button type="button" class="btn" id="tour-prev">← Anterior</button>
+      <button type="button" class="btn primary" id="tour-next">Siguiente →</button>
+    </div>
+  </aside>
+
+  <div class="drive-status" id="drive-status" aria-live="polite" hidden></div>
+
+  <nav class="destinations" aria-label="Ir a una zona del mundo">
+    <button type="button" id="auto-chip" class="auto-chip" aria-pressed="false">▶ Automático</button>
+    <button type="button" id="sound-toggle" class="sound-toggle" aria-pressed="false" aria-label="Silenciar música" title="Silenciar música">🔊</button>
+    <span class="mono">Ir a</span>
+    <button type="button" data-go="perfil" data-group="perfil">Sobre mí</button>
+    <button type="button" data-go="colombo" data-group="experiencia">Experiencia</button>
+    <button type="button" data-go="herramientas" data-group="habilidades">Habilidades</button>
+    <button type="button" data-go="compensar" data-group="estudios">Estudios</button>
+    <button type="button" data-go="colombo-yes" data-group="certificaciones">Certificaciones</button>
+    <button type="button" data-go="contacto" data-group="contacto">Contacto</button>
+  </nav>
+
+  <span class="drive-label mono">o conduce tú</span>
+  <div class="drive-controls" role="group" aria-label="Controles para conducir">
+    <button type="button" data-drive="forward" aria-label="Avanzar">▲</button>
+    <button type="button" data-drive="left" aria-label="Girar a la izquierda">◀</button>
+    <button type="button" data-drive="back" aria-label="Retroceder">▼</button>
+    <button type="button" data-drive="right" aria-label="Girar a la derecha">▶</button>
+  </div>
+  <div class="world-loader" id="world-loader">Cargando el mundo 3D…</div>
+</section>
+
+<section class="section" id="experiencia">
+  <div class="section-head"><p class="eyebrow">Experiencia</p><h2>Dónde he trabajado</h2></div>
+  <div class="timeline" id="experience-grid"></div>
+</section>
+
+<section class="section" id="formacion">
+  <div class="section-head"><p class="eyebrow">Formación</p><h2>Lo que he estudiado</h2></div>
+  <div class="cards" id="education-grid"></div>
+</section>
+
+<section class="section" id="certificaciones">
+  <div class="section-head"><p class="eyebrow">Certificaciones</p><h2>Cursos y certificados</h2></div>
+  <div class="cards" id="certs-grid"></div>
+</section>
+
+<section class="section" id="habilidades">
+  <div class="section-head"><p class="eyebrow">Habilidades</p><h2>Con qué trabajo</h2></div>
+  <div class="cards four" id="skills-grid"></div>
+  <p class="also" id="skills-also"></p>
+</section>
+
+<section class="contact" id="contacto">
+  <p class="eyebrow">Contacto</p>
+  <h2>¿Conversamos?</h2>
+  <p id="profile-bio"></p>
+  <div class="actions">
+    <a class="btn primary contact-email" href="mailto:sebastianmendezmontealegre@gmail.com">Enviar correo</a>
+    <a class="btn contact-linkedin" href="https://www.linkedin.com/in/sebastian-mendezmontealegre" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+    <a class="btn" href="assets/Sebastian_Mendez_Montealegre_CV.pdf" download>Descargar CV ↓</a>
+  </div>
+</section>
+</main>
+<footer class="footer"><span>© 2026 · Sebastián Méndez Montealegre</span><span>Bogotá, Colombia</span></footer>
+
+<script>
+/* Contenido de la parte inferior de la página. Edita aquí. (Los textos del mundo 3D están en world.js) */
+const portfolioData = {
+  email: 'sebastianmendezmontealegre@gmail.com',
+  linkedin: 'https://www.linkedin.com/in/sebastian-mendezmontealegre',
+  bio: 'Soy Analista de Datos en Bogotá y estudiante de Ciencia de Datos. Vengo del desarrollo de software y la operación logística, y hoy, en el Centro Colombo Americano, ayudo a los equipos a entender sus números con reportes y tableros claros.',
+  experience: [
+    { company: 'Centro Colombo Americano', role: 'Analista de Business Intelligence', date: 'Sep 2026 – Hoy', points: [
+      'Creé bots en Python que descargan y organizan información de Q10, Oxford y Macmillan: un proceso de 48 horas ahora toma 4 (cerca del 90 % menos).',
+      'Diseñé en SQL la base de datos «Rendimiento Académico», que reúne asistencias, notas y avances en una sola fuente confiable.',
+      'Construí tableros en Power BI para seguir el progreso de los 6.489 estudiantes del programa Yes Bogotá y detectar alertas a tiempo.' ] },
+    { company: 'Pharmaderm', role: 'Analista de Datos Jr.', date: 'Sep 2025 – Mar 2026', points: [
+      'Construí tableros en Power BI para seguir los resultados comerciales y calcular comisiones.',
+      'Reuní datos de varias fuentes y verifiqué que fueran confiables.',
+      'Automaticé tareas repetitivas con SQL y Python.' ] },
+    { company: 'Netplatino', role: 'Desarrollador de Software Jr.', date: 'Sep 2023 – Sep 2025', points: [
+      'Administré el sistema de gestión de bodegas (WMS) y di soporte a sus usuarios.',
+      'Desarrollé mejoras con PHP, JavaScript y MySQL para automatizar procesos.',
+      'Preparé reportes e indicadores para medir la productividad.' ] },
+    { company: 'SICEX', role: 'Auxiliar de Datos / Practicante de Operaciones', date: 'Jun 2022 – Dic 2022', points: [
+      'Limpié y unifiqué bases de datos de varios países.',
+      'Preparé reportes con consultas SQL.',
+      'Automaticé la clasificación de datos con reglas de negocio.' ] }
+  ],
+  education: [
+    { when: '2022 – 2026', title: 'Ciencia de Datos', where: 'Pregrado · Fundación Universitaria Compensar' },
+    { when: 'SENA', title: 'Tecnólogo en Análisis y Desarrollo de Sistemas de Información (ADSI)', where: 'Servicio Nacional de Aprendizaje' },
+    { when: 'Octubre 2026', title: 'Inglés B2', where: 'Certificado Aptis · British Council' }
+  ],
+  certifications: [
+    { when: 'Diciembre 2026', title: 'Inglés B1.2 · Sector TIC (160 h)', where: 'Centro Colombo Americano · programa Yes, Bogotá', img: 'assets/certs/colombo-yes.jpg' },
+    { when: 'Marzo 2026', title: 'Bootcamp de Inteligencia Artificial (159 h)', where: 'Talento Tech · Ministerio TIC', img: 'assets/certs/talentotech.jpg' },
+    { when: 'Septiembre 2023', title: 'Diplomado en Desarrollo de Aplicaciones Móviles (280 h)', where: 'Universidad Nacional de Colombia · Agencia ATENEA', img: 'assets/certs/unal.jpg' },
+    { when: 'Julio 2023', title: 'Microsoft Office Specialist: Excel 2019 Associate', where: 'Microsoft · verificable en verify.certiport.com (6rbq-Dwo5)', img: 'assets/certs/microsoft.jpg' },
+    { when: 'Junio 2023', title: 'Excel Avanzado (49 h)', where: 'Pontificia Universidad Javeriana', img: 'assets/certs/javeriana.jpg' },
+    { when: 'Abril 2023', title: 'Introduction to Data Science', where: 'Cisco Networking Academy', img: 'assets/certs/cisco.jpg' },
+    { when: 'Marzo 2023', title: 'Database Design', where: 'Oracle Academy', img: 'assets/certs/oracle.jpg' },
+    { when: 'Diciembre 2022', title: 'Fundamentos en Analítica de Datos (90 h, con honores)', where: 'DS4A Colombia · MinTIC y Correlation One', img: 'assets/certs/ds4a.jpg' }
+  ],
+  skills: [
+    { name: 'Power BI', text: 'Tableros e indicadores para seguir resultados.' },
+    { name: 'SQL', text: 'Consultar, validar y unir bases de datos.' },
+    { name: 'Python', text: 'Automatizar tareas y analizar información.' },
+    { name: 'Excel', text: 'Organizar y explorar datos rápidamente.' }
+  ],
+  alsoSkills: 'También: procesos ETL, MySQL, PHP, JavaScript y sistemas de bodega (WMS).'
+};
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+document.getElementById('experience-grid').innerHTML = portfolioData.experience.map(j =>
+  `<article class="job"><div class="job-meta"><strong>${esc(j.company)}</strong><span>${esc(j.date)}</span></div><div><h3>${esc(j.role)}</h3><ul>${j.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></article>`).join('');
+document.getElementById('education-grid').innerHTML = portfolioData.education.map(e =>
+  `<article class="card"><span class="mono">${esc(e.when)}</span><h3>${esc(e.title)}</h3><p>${esc(e.where)}</p></article>`).join('');
+document.getElementById('certs-grid').innerHTML = portfolioData.certifications.map(c =>
+  `<article class="card"><span class="mono">${esc(c.when)}</span><h3>${esc(c.title)}</h3><p>${esc(c.where)}</p><a class="card-cert" href="${esc(c.img)}" target="_blank" rel="noopener noreferrer">Ver certificado ↗</a></article>`).join('');
+document.getElementById('skills-grid').innerHTML = portfolioData.skills.map(s =>
+  `<article class="card"><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p></article>`).join('');
+document.getElementById('skills-also').textContent = portfolioData.alsoSkills;
+document.getElementById('profile-bio').textContent = portfolioData.bio;
+document.querySelectorAll('.contact-email').forEach(a => a.href = 'mailto:' + portfolioData.email);
+document.querySelectorAll('.contact-linkedin').forEach(a => a.href = portfolioData.linkedin);
+</script>
+<script type="module" src="./world.js?v=20261213-certs-4"></script>
+</body>
+</html>

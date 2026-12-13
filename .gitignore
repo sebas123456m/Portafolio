@@ -1,0 +1,11 @@
+# Imágenes de referencia que no usa la página
+_preview/
+assets/sena-cropped-preview.png
+assets/sena-logo-white-preview.png
+assets/sena-logo.png
+
+# Archivos de herramientas y del sistema
+.playwright-mcp/
+Thumbs.db
+desktop.ini
+.DS_Store
