@@ -9,3 +9,6 @@ assets/sena-logo.png
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Notas locales de revisión de diseño
+.impeccable/

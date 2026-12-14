@@ -4,8 +4,10 @@ import { createMusic } from './music.js';
 
 const host = document.getElementById('world-canvas');
 const loader = document.getElementById('world-loader');
-window.addEventListener('error', event => { if (loader) { loader.hidden = false; loader.textContent = `Error al iniciar el mundo: ${event.message || 'revisa la consola del navegador'}`; } });
-window.addEventListener('unhandledrejection', event => { if (loader) { loader.hidden = false; loader.textContent = `Error al iniciar el mundo: ${event.reason?.message || 'revisa la consola del navegador'}`; } });
+// Si el mundo no puede arrancar, la página cambia al resumen escrito (ver index.html: worldFailed).
+const failWorld = detail => { console.error('Mundo 3D:', detail); window.worldFailed?.(); };
+window.addEventListener('error', event => { if (!document.body.classList.contains('world-ready')) failWorld(event.message); });
+window.addEventListener('unhandledrejection', event => { if (!document.body.classList.contains('world-ready')) failWorld(event.reason?.message); });
 const titleEl = document.getElementById('world-title');
 const kickerEl = document.getElementById('world-kicker');
 const descriptionEl = document.getElementById('world-description');
@@ -55,8 +57,7 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 } catch (error) {
-  if (loader) loader.textContent = 'El navegador no pudo iniciar WebGL. La navegación textual sigue disponible.';
-  console.error('Three.js renderer could not start:', error);
+  failWorld(error);
 }
 if (!renderer || !host) throw new Error('No se pudo inicializar el escenario Three.js.');
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.25 : 1.7));
@@ -67,7 +68,9 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.domElement.setAttribute('aria-hidden', 'true');
 host.appendChild(renderer.domElement);
-document.body.classList.add('world-ready');
+// Ajustes según el dispositivo: menos carga en pantallas pequeñas y sin animación si el sistema pide reducir movimiento.
+const SMALL_SCREEN = window.innerWidth < 760;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // Funciones que se ejecutan en cada cuadro: (tiempo, delta, posición del carro).
 const worldTick = [];
@@ -75,7 +78,7 @@ const worldTick = [];
 scene.add(new THREE.HemisphereLight(0x7f9be0, 0x0a1420, 1.15));
 const moon = new THREE.DirectionalLight(0xb3c8ff, 1.9);
 moon.castShadow = true;
-moon.shadow.mapSize.set(2048, 2048);
+moon.shadow.mapSize.setScalar(SMALL_SCREEN ? 1024 : 2048);
 Object.assign(moon.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 });
 moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.04;
 scene.add(moon, moon.target);
@@ -116,6 +119,7 @@ grassMat.onBeforeCompile = shader => {
     transformed.z += cos(uTime * 1.3 + ip.x * 0.4) * sway * 0.12;`);
 };
 function addGrass(parent, cx, cz, radius, count, baseY, avoid = []) {
+  if (SMALL_SCREEN) count = Math.round(count * 0.4);
   const mesh = new THREE.InstancedMesh(grassGeo, grassMat, count);
   let n = 0;
   for (let tries = 0; n < count && tries < count * 4; tries++) {
@@ -248,9 +252,10 @@ const arrowTexture = (text, color) => {
   const g = c.getContext('2d');
   g.fillStyle = '#efe5cf'; g.fillRect(0, 0, 512, 128);
   g.fillStyle = color; g.fillRect(0, 0, 512, 10); g.fillRect(0, 118, 512, 10);
-  g.fillStyle = '#1b252e'; g.font = '800 56px Manrope, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 256, 68, 480);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const label = () => { g.fillStyle = '#efe5cf'; g.fillRect(0, 10, 512, 108); g.fillStyle = '#1b252e'; g.font = '700 50px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68, 480); tex.needsUpdate = true; };
+  label(); document.fonts?.load('700 50px Cinzel').then(label).catch(() => {});
+  return tex;
 };
 const addArrow = (label, toX, toZ, y, color) => {
   const arm = new THREE.Group(); arm.position.y = y; arm.rotation.y = Math.atan2(-toZ, toX); signpost.add(arm);
@@ -260,8 +265,8 @@ const addArrow = (label, toX, toZ, y, color) => {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), faceMat(arrowTexture(`←  ${label}`, color))); back.position.set(1.2, 0, -0.037); back.rotation.y = Math.PI; arm.add(back);
 };
 addArrow('ESTUDIOS', 0, -18, 3.85, '#b98aff');
-addArrow('COLOMBO', 14, 0, 3.25, '#73e1d1');
-addArrow('CERTIFICADOS', -10, -18, 2.65, '#ffd166');
+addArrow('EXPERIENCIA', 14, 0, 3.25, '#73e1d1');
+addArrow('CERTIFICACIONES', -10, -18, 2.65, '#ffd166');
 addArrow('CONTACTO', -14, 0, 2.05, '#ff8f70');
 addArrow('HABILIDADES', 6, -12, 1.45, '#ffd166');
 
@@ -338,7 +343,7 @@ function addSignBoard(group, id, color, fallback = ['', '', '']) {
     g.fillStyle = cream; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8;
     let y = 438; lines.forEach(l => { g.fillText(l, BW / 2, y); y += size * 1.05; });
     g.shadowBlur = 0;
-    g.fillStyle = '#e8dcc0'; g.font = '600 28px Manrope, Arial, sans-serif';
+    g.fillStyle = '#e8dcc0'; g.font = '500 30px "Alegreya Sans", Arial, sans-serif';
     wrapLines(g, sub, 430).slice(0, 2).forEach(l => { y += 6; g.fillText(l, BW / 2, y + 22); y += 36; });
     if (logo) {
       const pw = 300, ph = 116, px = (BW - pw) / 2, py = Math.max(y + 34, 600);
@@ -351,7 +356,7 @@ function addSignBoard(group, id, color, fallback = ['', '', '']) {
   };
   draw();
   if (signLogos[id]) { const img = new Image(); img.onload = () => { logo = img; draw(); }; img.src = signLogos[id]; }
-  Promise.all([document.fonts?.load('900 64px Cinzel'), document.fonts?.load('600 28px Manrope')]).then(draw).catch(() => {});
+  Promise.all([document.fonts?.load('900 64px Cinzel'), document.fonts?.load('500 30px "Alegreya Sans"')]).then(draw).catch(() => {});
 
   // Mástil con travesaño, punta dorada y base de piedra.
   const pole = flat(0x4a3121, 0.85), goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b45a, roughness: 0.35, metalness: 0.7, flatShading: true });
@@ -777,9 +782,9 @@ const portalField = new THREE.Mesh(new THREE.CircleGeometry(2.85, 64), new THREE
 const portalRunes = []; for(let i=0;i<18;i++){const rune=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.52,0.12),new THREE.MeshBasicMaterial({color:i%2?0x78f5ff:0xe3c6ff,transparent:true,opacity:0.86}));rune.name='gateway-rune';const angle=(i/18)*Math.PI*2;rune.position.set(Math.cos(angle)*3.25,3.25+Math.sin(angle)*3.25,0);rune.rotation.z=angle;portal.add(rune);portalRunes.push(rune);}
 const portalCore = new THREE.Mesh(new THREE.CircleGeometry(2.85, 48), new THREE.MeshBasicMaterial({ color:0x5035a2, transparent:true, opacity:0.66, side:THREE.DoubleSide })); portalCore.name = 'gateway-core'; portalCore.position.y=3.2; portal.add(portalCore);
 const studyDestinationCanvas = document.createElement('canvas'); studyDestinationCanvas.width = 512; studyDestinationCanvas.height = 128;
-const studyDestinationCtx = studyDestinationCanvas.getContext('2d'); studyDestinationCtx.fillStyle = 'rgba(8,13,25,.88)'; studyDestinationCtx.strokeStyle = 'rgba(214,239,255,.92)'; studyDestinationCtx.lineWidth = 5; studyDestinationCtx.beginPath(); studyDestinationCtx.roundRect(24, 22, 464, 84, 24); studyDestinationCtx.fill(); studyDestinationCtx.stroke(); studyDestinationCtx.fillStyle = '#ffffff'; studyDestinationCtx.font = '800 48px Arial, sans-serif'; studyDestinationCtx.textAlign = 'center'; studyDestinationCtx.textBaseline = 'middle'; studyDestinationCtx.shadowColor = '#000000'; studyDestinationCtx.shadowBlur = 5; studyDestinationCtx.fillText('ESTUDIOS', 256, 64);
+const studyDestinationCtx = studyDestinationCanvas.getContext('2d'); studyDestinationCtx.fillStyle = 'rgba(8,13,25,.88)'; studyDestinationCtx.strokeStyle = 'rgba(214,239,255,.92)'; studyDestinationCtx.lineWidth = 5; studyDestinationCtx.beginPath(); studyDestinationCtx.roundRect(24, 22, 464, 84, 24); studyDestinationCtx.fill(); studyDestinationCtx.stroke(); studyDestinationCtx.fillStyle = '#ffffff'; studyDestinationCtx.font = '700 46px Cinzel, Georgia, serif'; studyDestinationCtx.textAlign = 'center'; studyDestinationCtx.textBaseline = 'middle'; studyDestinationCtx.shadowColor = '#000000'; studyDestinationCtx.shadowBlur = 5; studyDestinationCtx.fillText('ESTUDIOS', 256, 64);
 const studyDestinationLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(studyDestinationCanvas), transparent: true, depthWrite: false })); studyDestinationLabel.name = 'gateway-destination'; studyDestinationLabel.scale.set(4.6, 1.15, 1); studyDestinationLabel.position.set(0, 3.25, 0.12); portal.add(studyDestinationLabel);
-const portalLabelCanvas=document.createElement('canvas'); portalLabelCanvas.width=512; portalLabelCanvas.height=112; const portalCtx=portalLabelCanvas.getContext('2d'); portalCtx.fillStyle='rgba(12,14,27,.94)'; portalCtx.strokeStyle='#b98aff'; portalCtx.lineWidth=3; portalCtx.beginPath(); portalCtx.roundRect(4,4,504,104,18); portalCtx.fill(); portalCtx.stroke(); portalCtx.fillStyle='#f5edff'; portalCtx.font='600 28px Arial'; portalCtx.textAlign='center'; portalCtx.textBaseline='middle'; portalCtx.fillText('PORTAL · ESTUDIOS',256,56);
+const portalLabelCanvas=document.createElement('canvas'); portalLabelCanvas.width=512; portalLabelCanvas.height=112; const portalCtx=portalLabelCanvas.getContext('2d'); portalCtx.fillStyle='rgba(12,14,27,.94)'; portalCtx.strokeStyle='#b98aff'; portalCtx.lineWidth=3; portalCtx.beginPath(); portalCtx.roundRect(4,4,504,104,18); portalCtx.fill(); portalCtx.stroke(); portalCtx.fillStyle='#f5edff'; portalCtx.font='700 28px Cinzel, Georgia, serif'; portalCtx.textAlign='center'; portalCtx.textBaseline='middle'; portalCtx.fillText('PORTAL · ESTUDIOS',256,56);
 const portalLabel=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(portalLabelCanvas),transparent:true,depthWrite:false})); portalLabel.scale.set(5.5,1.2,1); portalLabel.position.set(0,7.5,0); portal.add(portalLabel);
 const returnTitleCanvas=document.createElement('canvas');returnTitleCanvas.width=512;returnTitleCanvas.height=112;const returnTitleCtx=returnTitleCanvas.getContext('2d');returnTitleCtx.fillStyle='rgba(12,14,27,.96)';returnTitleCtx.strokeStyle='#79f0e0';returnTitleCtx.lineWidth=3;returnTitleCtx.beginPath();returnTitleCtx.roundRect(4,4,504,104,18);returnTitleCtx.fill();returnTitleCtx.stroke();returnTitleCtx.fillStyle='#f1fffb';returnTitleCtx.font='600 28px Arial';returnTitleCtx.textAlign='center';returnTitleCtx.textBaseline='middle';returnTitleCtx.fillText('PORTAL · VOLVER A EXPERIENCIA',256,56);
 const dataPortalLabel=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(returnTitleCanvas),transparent:true,depthWrite:false})); dataPortalLabel.scale.set(5.5,1.2,1); dataPortalLabel.position.set(0,7.5,0); dataPortalLabel.material.rotation=Math.PI; portal.add(dataPortalLabel);
@@ -839,10 +844,10 @@ const signTexture = (text, color) => {
   const g = c.getContext('2d');
   g.fillStyle = '#efe5cf'; g.fillRect(0, 0, 768, 160);
   g.fillStyle = color; g.fillRect(0, 0, 768, 12); g.fillRect(0, 148, 768, 12);
-  g.fillStyle = '#1b252e'; g.font = '800 76px Manrope, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#1b252e'; g.font = '700 68px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, 384, 86, 720);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  document.fonts?.ready.then(() => { g.fillStyle = '#efe5cf'; g.fillRect(0, 12, 768, 136); g.fillStyle = '#1b252e'; g.font = '800 76px Manrope, Arial, sans-serif'; g.fillText(text, 384, 86, 720); tex.needsUpdate = true; });
+  document.fonts?.ready.then(() => { g.fillStyle = '#efe5cf'; g.fillRect(0, 12, 768, 136); g.fillStyle = '#1b252e'; g.font = '700 68px Cinzel, Georgia, serif'; g.fillText(text, 384, 86, 720); tex.needsUpdate = true; });
   return tex;
 };
 function buildGate(label, accent, baseY) {
@@ -1084,6 +1089,16 @@ const plaqueTexture = text => {
   return tex;
 };
 const certLoader = new THREE.TextureLoader();
+// Las imágenes de los certificados se descargan solo cuando el visitante va hacia el Salón de Honor.
+const certMaterials = [];
+let certsLoaded = false;
+const loadCertTextures = () => {
+  if (certsLoaded) return; certsLoaded = true;
+  certMaterials.forEach(({ material, img }) => certLoader.load(img, tex => {
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    material.map = tex; material.emissiveMap = tex; material.color.set(0xffffff); material.emissiveIntensity = 0.6; material.needsUpdate = true;
+  }));
+};
 certificates.forEach((c, i) => {
   const spread = 170, ang = (-spread / 2 + (certificates.length > 1 ? i * spread / (certificates.length - 1) : spread / 2)) * Math.PI / 180;
   const lx = HALL_C[0] + Math.sin(ang) * HALL_R, lz = HALL_C[1] - Math.cos(ang) * HALL_R;
@@ -1101,8 +1116,9 @@ certificates.forEach((c, i) => {
   for (const [w, h, x, y] of [[fw + 0.34, 0.17, 0, fh / 2 + 0.08], [fw + 0.34, 0.17, 0, -fh / 2 - 0.08], [0.17, fh + 0.34, fw / 2 + 0.08, 0], [0.17, fh + 0.34, -fw / 2 - 0.08, 0]]) {
     addAt(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), goldTrim), x, cy + y, 0);
   }
-  const tex = certLoader.load(c.img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  addAt(g, new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.7 })), 0, cy, 0.04);
+  const certMaterial = new THREE.MeshStandardMaterial({ color: 0xe9dcbc, emissive: 0xffffff, emissiveIntensity: 0.12, roughness: 0.7 });
+  certMaterials.push({ material: certMaterial, img: c.img });
+  addAt(g, new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), certMaterial), 0, cy, 0.04);
   const plaque = addAt(g, new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.455), new THREE.MeshStandardMaterial({ map: plaqueTexture(c.plaque), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.8 })), 0, 0.92, 0.07);
   plaque.material.emissiveMap = plaque.material.map;
   addAt(g, new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.56, 0.08), vBeam), 0, 0.92, 0.02);
@@ -1129,31 +1145,34 @@ addCylinder(core, [0, -1.22, 0], 0.08, 0.48, 1.55, mat(0x39bf9d, 0x28aa8a, 0.28,
 const coreLight = new THREE.PointLight(0x3ce4b1, 48, 12, 2); coreLight.position.y = 1.2; core.add(coreLight);
 core.visible = false;
 
-// Carro de juguete al estilo Bruno Simon: rojo, redondeado, ruedas grandes y carrocería que se inclina.
+// Carreta de madera con toldo de lona y banderín: el vehículo del recorrido.
+// (El código la sigue llamando "car"; las ruedas, la suspensión y el piloto automático no cambian.)
 const car = new THREE.Group(); scene.add(car);
 const GROUND = -0.28;
-const paint = new THREE.MeshStandardMaterial({ color: 0xff3b2e, emissive: 0x3a0603, roughness: 0.35, metalness: 0.05 });
-const glass = new THREE.MeshStandardMaterial({ color: 0x141c26, roughness: 0.15, metalness: 0.4 });
-const blackTrim = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.7 });
-const chrome = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.3, metalness: 0.8 });
+const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.85 });
+const woodDark = new THREE.MeshStandardMaterial({ color: 0x4f321f, roughness: 0.9 });
+const canvasCloth = new THREE.MeshStandardMaterial({ color: 0x8c7650, emissive: 0x000000, roughness: 1, side: THREE.DoubleSide });
+const blackTrim = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.8 });
+const chrome = new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.4, metalness: 0.7 });   // herrajes dorados
 const carBodyGroup = new THREE.Group(); carBodyGroup.position.y = GROUND + 0.62; car.add(carBodyGroup);
 const addPart = (geo, material, x, y, z) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); carBodyGroup.add(m); return m; };
-addPart(new RoundedBoxGeometry(1.38, 0.46, 2.25, 4, 0.16), paint, 0, 0, 0);                 // chasis
-addPart(new RoundedBoxGeometry(1.14, 0.52, 1.12, 4, 0.16), paint, 0, 0.42, 0.18);           // cabina
-addPart(new RoundedBoxGeometry(1.17, 0.3, 0.98, 3, 0.1), glass, 0, 0.45, 0.18);              // franja de vidrios
-addPart(new RoundedBoxGeometry(1.0, 0.06, 0.95, 2, 0.03), paint, 0, 0.69, 0.18);             // techo
-addPart(new RoundedBoxGeometry(1.46, 0.16, 0.18, 2, 0.06), blackTrim, 0, -0.17, -1.12);     // parachoques delantero
-addPart(new RoundedBoxGeometry(1.46, 0.16, 0.18, 2, 0.06), blackTrim, 0, -0.17, 1.12);      // parachoques trasero
-addPart(new RoundedBoxGeometry(0.6, 0.12, 0.05, 2, 0.02), blackTrim, 0, 0.02, -1.13);       // parrilla
-const headMat = new THREE.MeshStandardMaterial({ color: 0xfff4d6, emissive: 0xffe3a3, emissiveIntensity: 2.2 });
-const tailMat = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2a1f, emissiveIntensity: 1.2 });
-for (const x of [-0.45, 0.45]) {
-  addPart(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16).rotateX(Math.PI / 2), headMat, x, 0.04, -1.13).userData.noCast = true;
-  addPart(new RoundedBoxGeometry(0.24, 0.1, 0.05, 2, 0.02), tailMat, x, 0.06, 1.13).userData.noCast = true;
-  addPart(new RoundedBoxGeometry(0.06, 0.08, 0.14, 2, 0.02), blackTrim, x * 1.33, 0.36, -0.36); // retrovisores
-}
-const antenna = addPart(new THREE.CylinderGeometry(0.012, 0.012, 0.75, 6), blackTrim, -0.46, 0.72, 0.85);
-addPart(new THREE.SphereGeometry(0.05, 10, 8), tailMat, -0.46, 1.1, 0.85);
+addPart(new RoundedBoxGeometry(1.38, 0.18, 2.25, 2, 0.04), woodDark, 0, -0.1, 0);              // piso
+for (const x of [-0.66, 0.66]) addPart(new RoundedBoxGeometry(0.08, 0.36, 2.25, 2, 0.02), wood, x, 0.12, 0);   // barandas
+for (const z of [-1.1, 1.1]) addPart(new RoundedBoxGeometry(1.38, 0.36, 0.08, 2, 0.02), wood, 0, 0.12, z);
+for (const z of [-0.7, -0.1, 0.5]) addPart(new RoundedBoxGeometry(1.42, 0.06, 0.1, 2, 0.02), chrome, 0, 0.2, z);  // flejes
+const cover = addPart(new THREE.CylinderGeometry(0.68, 0.68, 1.5, 20, 1, true, -Math.PI / 2, Math.PI), canvasCloth, 0, 0.3, 0.3);
+cover.rotation.x = -Math.PI / 2;                                                                   // toldo de lona
+for (const z of [-0.45, 0.3, 1.05]) addPart(new THREE.TorusGeometry(0.69, 0.03, 6, 20, Math.PI), woodDark, 0, 0.3, z);
+addPart(new RoundedBoxGeometry(0.9, 0.08, 0.36, 2, 0.02), wood, 0, 0.28, -0.85);                   // pescante
+addPart(new RoundedBoxGeometry(0.1, 0.08, 1.0, 2, 0.02), woodDark, -0.2, -0.12, -1.55);            // varas de tiro
+addPart(new RoundedBoxGeometry(0.1, 0.08, 1.0, 2, 0.02), woodDark, 0.2, -0.12, -1.55);
+const headMat = new THREE.MeshStandardMaterial({ color: 0xfff4d6, emissive: 0xffc46b, emissiveIntensity: 2.4 });
+const tailMat = new THREE.MeshStandardMaterial({ color: 0x9e2b25, emissive: 0x5a120e, emissiveIntensity: 0.6, side: THREE.DoubleSide });
+addPart(new RoundedBoxGeometry(0.16, 0.22, 0.16, 2, 0.03), blackTrim, 0.52, 0.5, -1.02);          // farol
+addPart(new THREE.SphereGeometry(0.07, 10, 8), headMat, 0.52, 0.5, -1.02).userData.noCast = true;
+// Mástil con banderín: se mece al acelerar (antes era la antena).
+const antenna = addPart(new THREE.CylinderGeometry(0.015, 0.015, 0.95, 6), woodDark, -0.5, 0.92, 0.95);
+const pennant = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.24), tailMat); pennant.position.set(0.21, 0.34, 0); antenna.add(pennant);
 // Ruedas: pivote (dirección) > giro (rodar) > llanta + rin.
 const WHEEL_R = 0.36;
 const wheels = [], frontPivots = [];
@@ -1198,9 +1217,9 @@ const studyStops = [
   { id: 'ingles', galaxy: 'studio', group: 'estudios', short: 'Inglés', kicker: 'IDIOMAS · OCTUBRE 2026', title: 'Inglés B2 · British Council', description: 'Nivel B2 certificado con el examen Aptis General del British Council.', tags: ['Nivel B2', 'Aptis', 'British Council'], position: [0, -214], stopAt: [0, -208.5], radius: 7 }
 ];
 stations.forEach(s => {
-  s.galaxy = 'data'; s.radius = 4;
+  s.galaxy = 'data'; s.radius = 4.8;
   const len = Math.hypot(s.position[0], s.position[1]);
-  s.stopAt = [s.position[0] - s.position[0] / len * 3.2, s.position[1] - s.position[1] / len * 3.2];
+  s.stopAt = [s.position[0] - s.position[0] / len * 4.2, s.position[1] - s.position[1] / len * 4.2];
 });
 const certStops = certificates.map(c => {
   const [lx, lz] = c.local, pz = lz - 420, cz = HALL_C[1] - 420;
@@ -1228,6 +1247,18 @@ const setStatus = text => {
   statusText = text; driveStatus.textContent = text; driveStatus.hidden = !text;
 };
 const enterExplore = () => heroEl?.classList.add('is-exploring');
+const announcer = document.getElementById('world-announce');
+const announce = text => { if (announcer) announcer.textContent = text; };
+// Íconos dibujados (mismo trazo que los de index.html).
+const ICONS = {
+  play: '<path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  soundOn: '<path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
+  soundOff: '<path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M17 9.5l5 5M22 9.5l-5 5"/>'
+};
+const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+// Mover el foco al panel solo cuando el visitante pidió el viaje con un botón (no en cada parada automática).
+let focusPanelOnArrival = false;
 
 let currentStopId = null;
 let tourIndex = -1;
@@ -1245,17 +1276,18 @@ const soundBtn = document.getElementById('sound-toggle');
 let muted = localStorage.getItem('portafolio-silencio') === '1';
 const syncMusic = () => {
   if (autoTour && !autoPaused && !muted && !document.hidden) music.play(); else music.pause();
-  if (soundBtn) { soundBtn.textContent = muted ? '🔇' : '🔊'; soundBtn.setAttribute('aria-pressed', String(muted)); soundBtn.setAttribute('aria-label', muted ? 'Activar música' : 'Silenciar música'); soundBtn.title = muted ? 'Activar música' : 'Silenciar música'; }
+  if (soundBtn) { soundBtn.innerHTML = icon(muted ? 'soundOff' : 'soundOn'); soundBtn.setAttribute('aria-pressed', String(!muted)); soundBtn.title = muted ? 'Música apagada' : 'Música encendida'; }
 };
 soundBtn?.addEventListener('click', () => { muted = !muted; localStorage.setItem('portafolio-silencio', muted ? '1' : '0'); syncMusic(); });
 document.addEventListener('visibilitychange', () => syncMusic());
 const renderAuto = () => {
   // La barra siempre está en la ficha: sin modo automático ofrece activarlo; con él, pausar/continuar.
   if (autoBar) autoBar.classList.toggle('is-running', autoTour);
-  if (autoToggle) autoToggle.textContent = !autoTour ? '▶ Recorrido automático' : autoPaused ? '▶ Continuar' : '⏸ Pausar';
+  if (autoToggle) autoToggle.innerHTML = !autoTour ? `${icon('play')}Recorrido automático` : autoPaused ? `${icon('play')}Continuar` : `${icon('pause')}Pausar`;
   if (autoChip) autoChip.setAttribute('aria-pressed', String(autoTour && !autoPaused));
   syncMusic();
 };
+renderAuto();   // dibuja el estado inicial de los botones de música y recorrido
 const startAuto = () => { autoTour = true; autoPaused = false; dwell = 0; renderAuto(); };
 const stopAuto = () => { autoTour = false; autoPaused = false; renderAuto(); };
 autoToggle?.addEventListener('click', () => {
@@ -1270,7 +1302,9 @@ const showStop = stop => {
   titleEl.textContent = stop.title;
   descriptionEl.textContent = stop.description;
   tagsEl.replaceChildren(...stop.tags.map(tag => { const span = document.createElement('span'); span.textContent = tag; return span; }));
-  if (countEl) countEl.textContent = `${tourIndex + 1} de ${tour.length}`;
+  if (countEl) countEl.textContent = `Parada ${tourIndex + 1} de ${tour.length}`;
+  if (worldPanel) worldPanel.style.setProperty('--stop-accent', stop.color ? `#${stop.color.toString(16).padStart(6, '0')}` : '');
+  announce(`${stop.short}, parada ${tourIndex + 1} de ${tour.length}`);
   if (contactActions) contactActions.hidden = stop.id !== 'contacto';
   const certLink = document.getElementById('world-link');
   if (certLink) { certLink.hidden = !stop.link; if (stop.link) certLink.href = stop.link; }
@@ -1279,6 +1313,7 @@ const showStop = stop => {
   destButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.group === stop.group)));
   highlightRings(stop.id);
   worldPanel?.classList.add('is-open');
+  if (focusPanelOnArrival) { focusPanelOnArrival = false; titleEl.focus({ preventScroll: true }); }
   setStatus('');
   enterExplore();
   dwell = 0; dwellTotal = readingTime(stop);
@@ -1338,21 +1373,43 @@ const goToStop = id => {
   }
   autoRoute.push(...planPath(x, z, stop.stopAt[0], stop.stopAt[1], g));
   routeTarget = stop;
+  if (stop.galaxy === 'certs') loadCertTextures();
   hidePanel();
   enterExplore();
+  if (reduceMotion.matches) {
+    // Sin animación de viaje: la carreta aparece directamente frente a la parada.
+    autoRoute = [];
+    if (stop.galaxy !== galaxy) travelToGalaxy(stop.galaxy, { x: stop.stopAt[0], z: stop.stopAt[1], rotation: 0 });
+    car.position.set(stop.stopAt[0], car.position.y, stop.stopAt[1]);
+    car.rotation.y = Math.atan2(-(stop.position[0] - stop.stopAt[0]), -(stop.position[1] - stop.stopAt[1]));
+    snapCamera(); routeTarget = null; showStop(stop); return;
+  }
   setStatus(stop.galaxy !== galaxy ? `Cruzando la puerta hacia ${stop.short}…` : `En camino a ${stop.short}…`);
 };
 
-document.getElementById('start-tour')?.addEventListener('click', () => { stopAuto(); goToStop(tour[0]); });
-document.getElementById('auto-tour')?.addEventListener('click', () => { startAuto(); goToStop(tour[0]); });
+document.getElementById('start-tour')?.addEventListener('click', () => { stopAuto(); focusPanelOnArrival = true; goToStop(tour[0]); });
+document.getElementById('auto-tour')?.addEventListener('click', () => { startAuto(); focusPanelOnArrival = true; goToStop(tour[0]); });
+// Salir del recorrido: vuelve a la presentación (botón ✕ del panel o tecla Esc).
+const exitWorld = () => {
+  if (!heroEl?.classList.contains('is-exploring')) return;
+  autoRoute = []; routeTarget = null; faceTarget = null; pressed.clear(); stopAuto(); hidePanel(); setStatus('');
+  destButtons.forEach(b => b.setAttribute('aria-pressed', 'false'));
+  heroEl.classList.remove('is-exploring');
+  document.getElementById('auto-tour')?.focus({ preventScroll: true });
+};
+document.getElementById('world-exit')?.addEventListener('click', exitWorld);
+window.addEventListener('keydown', event => { if (event.key === 'Escape') exitWorld(); });
 autoChip?.addEventListener('click', () => {
   if (autoTour) { autoPaused = !autoPaused; renderAuto(); return; }
   startAuto();
   if (!currentStopId) goToStop(tour[Math.max(0, tourIndex)]);   // si no hay ficha abierta, va a la parada del recorrido
 });
-prevBtn?.addEventListener('click', () => { if (tourIndex > 0) goToStop(tour[tourIndex - 1]); });
-nextBtn?.addEventListener('click', () => goToStop(tour[Math.min(tour.length - 1, tourIndex + 1)]));
-destButtons.forEach(b => b.addEventListener('click', () => { stopAuto(); goToStop(b.dataset.go); }));
+prevBtn?.addEventListener('click', () => { if (tourIndex > 0) { focusPanelOnArrival = true; goToStop(tour[tourIndex - 1]); } });
+nextBtn?.addEventListener('click', () => { focusPanelOnArrival = true; goToStop(tour[Math.min(tour.length - 1, tourIndex + 1)]); });
+destButtons.forEach(b => b.addEventListener('click', () => {
+  stopAuto(); focusPanelOnArrival = true; goToStop(b.dataset.go);
+  b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+}));
 
 // ---------------------------------------------------------------------------
 // Conducción manual (opcional).
@@ -1362,6 +1419,7 @@ const cancelAutopilot = () => { autoRoute = []; routeTarget = null; faceTarget =
 const travelToGalaxy = (next, spawn) => {
   studio.visible = next === 'studio';
   certZone.visible = next === 'certs';
+  if (next === 'certs') loadCertTextures();
   setGalaxy(next);
   hidePanel();
   car.position.set(spawn.x, 0, spawn.z); car.rotation.y = spawn.rotation;
@@ -1369,7 +1427,8 @@ const travelToGalaxy = (next, spawn) => {
   camera.position.copy(car.position).addScaledVector(behind, 13).add(new THREE.Vector3(0, 13, 0));
 };
 window.addEventListener('keydown', event => {
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLButtonElement) return;
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+  if (event.target instanceof HTMLButtonElement && !event.target.dataset.drive) return;
   const key = event.key.toLowerCase();
   if (!['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) return;
   // Solo capturamos las flechas cuando el mundo está a la vista, para no bloquear el scroll del resto de la página.
@@ -1383,6 +1442,9 @@ driveButtons.forEach(button => {
   const down = event => { event.preventDefault(); clearIntroHint(); cancelAutopilot(); enterExplore(); pressed.add(key); };
   const up = event => { event.preventDefault(); pressed.delete(key); };
   button.addEventListener('pointerdown', down); button.addEventListener('pointerup', up); button.addEventListener('pointercancel', up); button.addEventListener('pointerleave', up);
+  button.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') down(event); });
+  button.addEventListener('keyup', event => { if (event.key === 'Enter' || event.key === ' ') up(event); });
+  button.addEventListener('blur', () => pressed.delete(key));
 });
 
 const isNarrow = () => (host.clientWidth || window.innerWidth) < 760;
@@ -1406,9 +1468,17 @@ const startTime = performance.now();
 let previousTime = 0;
 let carSpeed = 0;
 let portalCooldown = 0;
-renderer.setAnimationLoop(() => {
-  const t = (performance.now() - startTime) / 1000;
-  const dt = Math.min(t - previousTime, 0.1); previousTime = t;
+function snapCamera() {
+  const narrow = isNarrow();
+  const behind = new THREE.Vector3(Math.sin(car.rotation.y), 0, Math.cos(car.rotation.y));
+  camera.position.copy(car.position).addScaledVector(behind, narrow ? 15 : 11.5).add(new THREE.Vector3(0, (narrow ? 15 : 11.5) + (galaxy !== 'data' ? 1.5 : 0), 0));
+  camera.lookAt(car.position.x - Math.sin(car.rotation.y) * 5, 0.5, car.position.z - Math.cos(car.rotation.y) * 5);
+}
+const frame = () => {
+  const realT = (performance.now() - startTime) / 1000;
+  const dt = Math.min(realT - previousTime, 0.1); previousTime = realT;
+  // Con "reducir movimiento" el escenario queda quieto (banderas, pasto, luces), pero se puede seguir conduciendo.
+  const t = reduceMotion.matches ? 0 : realT;
   core.rotation.y = t * 0.12; coreWire.rotation.y = -t * 0.1;
   orbitA.rotation.z = t * 0.16; orbitB.rotation.y = t * 0.12;
   stars.rotation.y = t * 0.003;
@@ -1479,7 +1549,7 @@ renderer.setAnimationLoop(() => {
   const narrow = isNarrow();
   const behind = new THREE.Vector3(Math.sin(car.rotation.y), 0, Math.cos(car.rotation.y));
   const desiredCamera = car.position.clone().addScaledVector(behind, narrow ? 15 : 11.5).add(new THREE.Vector3(0, (narrow ? 15 : 11.5) + (galaxy !== 'data' ? 1.5 : 0), 0));
-  camera.position.lerp(desiredCamera, 0.12);
+  camera.position.lerp(desiredCamera, reduceMotion.matches ? 1 : 0.12);
   camera.lookAt(car.position.x - Math.sin(car.rotation.y) * 5, 0.5, car.position.z - Math.cos(car.rotation.y) * 5);
   studioObjects.forEach(item => { if (item.spin) item.object.rotation.y += item.spin * dt; if (item.float) item.object.position.y += Math.sin(t * 1.3 + (item.phase || 0)) * item.float * dt; });
   portalFrame.rotation.y = Math.sin(t * 0.6) * 0.08; portalRing.rotation.z = t * 0.32; portalField.material.opacity = 0.38 + Math.sin(t * 2.1) * 0.12; portalRunes.forEach((rune, i) => { rune.material.opacity = 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(t * 3 + i)); });
@@ -1490,13 +1560,13 @@ renderer.setAnimationLoop(() => {
     .sort((a, b) => a.d - b.d)[0];
   if (autoRoute.length) {
     // Viajando: no abrimos paneles de paso.
-  } else if (nearest && nearest.d < nearest.s.radius) {
+  } else if (nearest && nearest.d < nearest.s.radius && heroEl?.classList.contains('is-exploring')) {   // tras "Salir" no se reabre sola
     if (nearest.s.id !== currentStopId) showStop(nearest.s);
     routeTarget = null;
   } else {
     if (currentStopId) {
       const current = stopById[currentStopId];
-      if (current.galaxy !== galaxy || Math.hypot(current.position[0] - car.position.x, current.position[1] - car.position.z) > current.radius + 3) hidePanel();
+      if (current.galaxy !== galaxy || Math.hypot(current.position[0] - car.position.x, current.position[1] - car.position.z) > current.radius + 6) hidePanel();
     }
     if (!currentStopId && heroEl?.classList.contains('is-exploring') && nearest) {
       const dx = nearest.s.position[0] - car.position.x, dz = nearest.s.position[1] - car.position.z;
@@ -1515,6 +1585,13 @@ renderer.setAnimationLoop(() => {
   }
   worldTick.forEach(f => f(t, dt, car.position));
   renderer.render(scene, camera);
-});
+};
+// El mundo solo se dibuja mientras está a la vista: al bajar al resumen se detiene y no gasta batería.
+let looping = false;
+const setLooping = on => { if (on === looping) return; looping = on; if (on) previousTime = (performance.now() - startTime) / 1000; renderer.setAnimationLoop(on ? frame : null); };
+new IntersectionObserver(([entry]) => setLooping(entry.isIntersecting)).observe(host);
+setLooping(true);
 if (loader) loader.hidden = true;
+document.body.classList.add('world-ready');
+window.worldReady?.();
 
