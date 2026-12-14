@@ -1261,7 +1261,6 @@ const autoProgress = document.getElementById('auto-progress');
 const autoToggle = document.getElementById('auto-toggle');
 let autoTour = false, autoPaused = false, dwell = 0, dwellTotal = 8;
 const readingTime = stop => Math.min(15, Math.max(6, (stop.title.length + stop.description.length) * 0.05));
-const autoChip = document.getElementById('auto-chip');
 // Música: suena solo durante el recorrido automático. Para usar una pista propia: createMusic({ file: './assets/musica.mp3' }).
 const music = createMusic();
 const soundBtn = document.getElementById('sound-toggle');
@@ -1276,7 +1275,6 @@ const renderAuto = () => {
   // La barra siempre está en la ficha: sin modo automático ofrece activarlo; con él, pausar/continuar.
   if (autoBar) autoBar.classList.toggle('is-running', autoTour);
   if (autoToggle) autoToggle.textContent = !autoTour ? 'Recorrido automático' : autoPaused ? 'Continuar' : 'Pausar';
-  if (autoChip) autoChip.setAttribute('aria-pressed', String(autoTour && !autoPaused));
   syncMusic();
 };
 renderAuto();   // dibuja el estado inicial de los botones de música y recorrido
@@ -1391,11 +1389,6 @@ const exitWorld = () => {
 };
 document.getElementById('world-exit')?.addEventListener('click', exitWorld);
 window.addEventListener('keydown', event => { if (event.key === 'Escape') exitWorld(); });
-autoChip?.addEventListener('click', () => {
-  if (autoTour) { autoPaused = !autoPaused; renderAuto(); return; }
-  startAuto();
-  if (!currentStopId) goToStop(tour[Math.max(0, tourIndex)]);   // si no hay ficha abierta, va a la parada del recorrido
-});
 prevBtn?.addEventListener('click', () => { if (tourIndex > 0) { focusPanelOnArrival = true; goToStop(tour[tourIndex - 1]); } });
 nextBtn?.addEventListener('click', () => { focusPanelOnArrival = true; goToStop(tour[Math.min(tour.length - 1, tourIndex + 1)]); });
 destButtons.forEach(b => b.addEventListener('click', () => {

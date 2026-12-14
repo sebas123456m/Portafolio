@@ -31,7 +31,9 @@ h1,h2,h3{font-family:var(--display);font-weight:700;color:var(--parch);text-wrap
 .top{position:fixed;z-index:10;top:0;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px 5vw;background:linear-gradient(#0a0e1af0,#0a0e1a00);transition:background-color .3s,box-shadow .3s}
 .top.is-solid{background:#0a0e1af2;box-shadow:0 1px 0 var(--line),0 10px 30px #0006}
 .brand{font:700 17px var(--display);letter-spacing:.02em;color:var(--parch);text-decoration:none}
-.top nav{display:flex;gap:26px}
+.top nav{display:flex;gap:26px;visibility:hidden;opacity:0;transition:opacity .3s,visibility .3s}
+/* En la portada la barra del mundo ya lleva a cada zona; el menú aparece al bajar al resumen. */
+.top.is-solid nav{visibility:visible;opacity:1}
 .top nav a{text-decoration:none;color:#cfc8b6;font-size:15px}
 .top nav a:hover{color:var(--gold-hi)}
 .top .btn{min-height:38px;padding:7px 14px;font-size:14px}
@@ -82,8 +84,6 @@ h1,h2,h3{font-family:var(--display);font-weight:700;color:var(--parch);text-wrap
 .destinations button:hover{color:var(--gold-hi)}
 .destinations .divider{width:1px;align-self:stretch;margin:6px 4px;background:var(--line)}
 .destinations .sound-toggle{padding:6px 11px}
-.destinations .auto-chip{color:var(--gold-hi);font-weight:700}
-.destinations .auto-chip[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
 .destinations [data-go][aria-pressed="true"]{background:#1d2440;border-color:var(--line-gold);color:var(--gold-hi)}
 .destinations .sound-toggle.is-off{color:var(--muted)}
 
@@ -201,7 +201,6 @@ h1,h2,h3{font-family:var(--display);font-weight:700;color:var(--parch);text-wrap
     <div class="panel-contact" id="world-actions" hidden>
       <a class="btn primary contact-email" href="#contacto">Enviar correo</a>
       <a class="btn contact-linkedin" href="#contacto" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-      <a class="btn" href="assets/Sebastian_Mendez_Montealegre_CV.pdf" download>CV</a>
     </div>
     <div class="auto-bar" id="auto-bar">
       <div class="auto-track" aria-hidden="true"><span id="auto-progress"></span></div>
@@ -217,7 +216,6 @@ h1,h2,h3{font-family:var(--display);font-weight:700;color:var(--parch);text-wrap
   <div class="drive-status" id="drive-status" hidden></div>
 
   <nav class="destinations" aria-label="Ir a una zona del mundo">
-    <button type="button" id="auto-chip" class="auto-chip" aria-pressed="false">Automático</button>
     <button type="button" id="sound-toggle" class="sound-toggle">Con música</button>
     <span class="divider" aria-hidden="true"></span>
     <button type="button" data-go="perfil" data-group="perfil">Sobre mí</button>
@@ -257,9 +255,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;color:var(--parch);text-wrap
   <p id="profile-bio"></p>
   <a class="email contact-email" id="contact-email-text" href="#contacto"></a>
   <div class="actions">
-    <a class="btn primary contact-email" href="#contacto">Enviar correo</a>
     <a class="btn contact-linkedin" href="#contacto" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-    <a class="btn" href="assets/Sebastian_Mendez_Montealegre_CV.pdf" download>Descargar CV</a>
   </div>
 </section>
 </main>
@@ -337,6 +333,6 @@ const worldTimeout = setTimeout(() => { if (!document.body.classList.contains('w
 window.worldReady = () => { clearTimeout(worldTimeout); document.body.classList.remove('world-failed'); };
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
-<script type="module" src="./world.js?v=20261214-heraldica-5" onerror="window.worldFailed()"></script>
+<script type="module" src="./world.js?v=20261214-heraldica-6" onerror="window.worldFailed()"></script>
 </body>
 </html>
