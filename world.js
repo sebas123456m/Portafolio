@@ -261,8 +261,8 @@ const addArrow = (label, toX, toZ, y, color) => {
   const arm = new THREE.Group(); arm.position.y = y; arm.rotation.y = Math.atan2(-toZ, toX); signpost.add(arm);
   const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.58, 0.07), flat(0x4a3426)); board.position.x = 1.2; arm.add(board);
   const faceMat = tex => new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.8 });
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), faceMat(arrowTexture(`${label}  →`, color))); front.position.set(1.2, 0, 0.037); arm.add(front);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), faceMat(arrowTexture(`←  ${label}`, color))); back.position.set(1.2, 0, -0.037); back.rotation.y = Math.PI; arm.add(back);
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), faceMat(arrowTexture(label, color))); front.position.set(1.2, 0, 0.037); arm.add(front);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), faceMat(arrowTexture(label, color))); back.position.set(1.2, 0, -0.037); back.rotation.y = Math.PI; arm.add(back);
 };
 addArrow('ESTUDIOS', 0, -18, 3.85, '#b98aff');
 addArrow('EXPERIENCIA', 14, 0, 3.25, '#73e1d1');
@@ -1229,7 +1229,7 @@ const certStops = certificates.map(c => {
 const allStops = [...stations, ...studyStops, ...certStops];
 const stopById = Object.fromEntries(allStops.map(s => [s.id, s]));
 // Orden del recorrido guiado.
-// Perfil → experiencias (de la más reciente a la primera) → estudios → certificaciones (de la más reciente a la más antigua) → habilidades → contacto.
+// Perfil, experiencias (de la más reciente a la primera), estudios, certificaciones (de la más reciente a la más antigua), habilidades y contacto.
 const tour = ['perfil', 'colombo', 'pharmaderm', 'netplatino', 'sicex', 'compensar', 'sena', 'ingles', ...certificates.map(c => c.id), 'herramientas', 'contacto'];
 
 const driveStatus = document.getElementById('drive-status');
@@ -1249,14 +1249,6 @@ const setStatus = text => {
 const enterExplore = () => heroEl?.classList.add('is-exploring');
 const announcer = document.getElementById('world-announce');
 const announce = text => { if (announcer) announcer.textContent = text; };
-// Íconos dibujados (mismo trazo que los de index.html).
-const ICONS = {
-  play: '<path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/>',
-  pause: '<path d="M8 5v14M16 5v14"/>',
-  soundOn: '<path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
-  soundOff: '<path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M17 9.5l5 5M22 9.5l-5 5"/>'
-};
-const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
 // Mover el foco al panel solo cuando el visitante pidió el viaje con un botón (no en cada parada automática).
 let focusPanelOnArrival = false;
 
@@ -1276,14 +1268,14 @@ const soundBtn = document.getElementById('sound-toggle');
 let muted = localStorage.getItem('portafolio-silencio') === '1';
 const syncMusic = () => {
   if (autoTour && !autoPaused && !muted && !document.hidden) music.play(); else music.pause();
-  if (soundBtn) { soundBtn.innerHTML = icon(muted ? 'soundOff' : 'soundOn'); soundBtn.setAttribute('aria-pressed', String(!muted)); soundBtn.title = muted ? 'Música apagada' : 'Música encendida'; }
+  if (soundBtn) { soundBtn.textContent = muted ? 'Sin música' : 'Con música'; soundBtn.classList.toggle('is-off', muted); }
 };
 soundBtn?.addEventListener('click', () => { muted = !muted; localStorage.setItem('portafolio-silencio', muted ? '1' : '0'); syncMusic(); });
 document.addEventListener('visibilitychange', () => syncMusic());
 const renderAuto = () => {
   // La barra siempre está en la ficha: sin modo automático ofrece activarlo; con él, pausar/continuar.
   if (autoBar) autoBar.classList.toggle('is-running', autoTour);
-  if (autoToggle) autoToggle.innerHTML = !autoTour ? `${icon('play')}Recorrido automático` : autoPaused ? `${icon('play')}Continuar` : `${icon('pause')}Pausar`;
+  if (autoToggle) autoToggle.textContent = !autoTour ? 'Recorrido automático' : autoPaused ? 'Continuar' : 'Pausar';
   if (autoChip) autoChip.setAttribute('aria-pressed', String(autoTour && !autoPaused));
   syncMusic();
 };
@@ -1389,7 +1381,7 @@ const goToStop = id => {
 
 document.getElementById('start-tour')?.addEventListener('click', () => { stopAuto(); focusPanelOnArrival = true; goToStop(tour[0]); });
 document.getElementById('auto-tour')?.addEventListener('click', () => { startAuto(); focusPanelOnArrival = true; goToStop(tour[0]); });
-// Salir del recorrido: vuelve a la presentación (botón ✕ del panel o tecla Esc).
+// Salir del recorrido: vuelve a la presentación (botón Salir del panel o tecla Esc).
 const exitWorld = () => {
   if (!heroEl?.classList.contains('is-exploring')) return;
   autoRoute = []; routeTarget = null; faceTarget = null; pressed.clear(); stopAuto(); hidePanel(); setStatus('');
@@ -1462,7 +1454,6 @@ resizeObserver.observe(host); resize();
 
 const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 scene.traverse(o => { if (!o.isMesh) return; o.receiveShadow = true; if (!o.userData.noCast && !o.material?.isMeshBasicMaterial) o.castShadow = true; });
 const startTime = performance.now();
 let previousTime = 0;
@@ -1569,10 +1560,7 @@ const frame = () => {
       if (current.galaxy !== galaxy || Math.hypot(current.position[0] - car.position.x, current.position[1] - car.position.z) > current.radius + 6) hidePanel();
     }
     if (!currentStopId && heroEl?.classList.contains('is-exploring') && nearest) {
-      const dx = nearest.s.position[0] - car.position.x, dz = nearest.s.position[1] - car.position.z;
-      const bearing = wrapAngle(Math.atan2(-dx, -dz) - car.rotation.y);
-      const arrow = arrows[(Math.round(-bearing / (Math.PI / 4)) + 8) % 8];
-      setStatus(`Parada más cercana: ${nearest.s.short} ${arrow}` + (galaxy !== 'data' ? ' · La puerta detrás de ti vuelve a Experiencia' : ''));
+      setStatus(`Parada más cercana: ${nearest.s.short}` + (galaxy !== 'data' ? ' · La puerta detrás de ti vuelve a Experiencia' : ''));
     }
   }
   if (autoTour && !autoPaused && currentStopId && !autoRoute.length && !faceTarget) {
